@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>おうちきれいアプリ</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --green: #2a9d5c;
+    --green-light: #e8f5ee;
+    --green-mid: #c3e8d2;
+    --text: #1a1a1a;
+    --text2: #666;
+    --text3: #999;
+    --border: #e8e8e8;
+    --bg: #f7f8f6;
+    --white: #fff;
+    --radius: 16px;
+    --shadow: 0 2px 12px rgba(0,0,0,0.07);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body { font-family: 'Noto Sans JP', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+  .header {
+    background: var(--green);
+    color: #fff;
+    padding: 20px 20px 20px;
+  }
+  .header-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .header h1 { font-size: 17px; font-weight: 700; }
+  .header-date { font-size: 13px; opacity: 0.85; }
+  .progress-bar { background: rgba(255,255,255,0.3); border-radius: 99px; height: 7px; overflow: hidden; }
+  .progress-fill { height: 100%; background: #fff; border-radius: 99px; transition: width 0.4s ease; }
+  .progress-text { font-size: 12px; opacity: 0.9; margin-top: 5px; }
+
+  .phase-banner {
+    margin: 16px 16px 0;
+    background: #fff8e1;
+    border: 1.5px solid #ffe082;
+    border-radius: var(--radius);
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .phase-icon { font-size: 22px; flex-shrink: 0; }
+  .phase-text { font-size: 13px; color: #7a5800; line-height: 1.5; }
+  .phase-text strong { font-weight: 700; display: block; margin-bottom: 2px; }
+
+  .stats { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; padding: 14px 16px; }
+  .stat { background: var(--white); border-radius: var(--radius); padding: 12px; text-align: center; box-shadow: var(--shadow); }
+  .stat-num { font-size: 22px; font-weight: 700; color: var(--green); }
+  .stat-lbl { font-size: 11px; color: var(--text3); margin-top: 2px; }
+
+  .section { margin: 0 16px 20px; }
+  .section-title {
+    font-size: 12px; font-weight: 700; color: var(--text3);
+    letter-spacing: 0.05em;
+    margin-bottom: 8px; display: flex; align-items: center; gap: 6px;
+  }
+  .section-title::before { content: ''; display: block; width: 3px; height: 12px; background: var(--green); border-radius: 2px; }
+
+  .task {
+    background: var(--white);
+    border-radius: var(--radius);
+    padding: 16px;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    box-shadow: var(--shadow);
+    cursor: pointer;
+    transition: transform 0.12s, opacity 0.3s;
+    border: 1.5px solid transparent;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  .task:active { transform: scale(0.97); }
+  .task.done { opacity: 0.5; border-color: var(--green-mid); background: var(--green-light); }
+  .task.done .task-name { text-decoration: line-through; color: var(--text3); }
+
+  .check-circle {
+    width: 28px; height: 28px; border-radius: 50%;
+    border: 2px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; transition: all 0.2s;
+  }
+  .task.done .check-circle { background: var(--green); border-color: var(--green); }
+  .check-icon { display: none; }
+  .task.done .check-icon { display: block; }
+
+  .task-info { flex: 1; }
+  .task-name { font-size: 14px; font-weight: 500; line-height: 1.4; }
+  .task-meta { font-size: 12px; color: var(--text3); margin-top: 3px; }
+  .task-tip { font-size: 11px; color: var(--green); margin-top: 4px; font-weight: 500; }
+
+  .done-banner {
+    display: none;
+    margin: 0 16px 20px;
+    background: var(--green);
+    color: #fff;
+    border-radius: var(--radius);
+    padding: 24px 20px;
+    text-align: center;
+  }
+  .done-banner.show { display: block; }
+  .done-icon { font-size: 40px; margin-bottom: 8px; }
+  .done-banner h2 { font-size: 18px; font-weight: 700; margin-bottom: 4px; }
+  .done-banner p { font-size: 13px; opacity: 0.9; line-height: 1.6; }
+
+  .streak-card {
+    margin: 0 16px 20px;
+    background: var(--white);
+    border-radius: var(--radius);
+    padding: 16px;
+    box-shadow: var(--shadow);
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .streak-num { font-size: 32px; font-weight: 700; color: var(--green); min-width: 48px; text-align: center; }
+  .streak-info { flex: 1; }
+  .streak-label { font-size: 13px; font-weight: 700; color: var(--text); }
+  .streak-sub { font-size: 12px; color: var(--text3); margin-top: 2px; }
+  .streak-dots { display: flex; gap: 5px; margin-top: 8px; flex-wrap: wrap; }
+  .streak-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--green-mid); }
+  .streak-dot.filled { background: var(--green); }
+
+  .saving-toast {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+    background: #1a1a1a; color: #fff; padding: 10px 20px;
+    border-radius: 99px; font-size: 13px; font-weight: 500;
+    opacity: 0; transition: opacity 0.3s; pointer-events: none;
+    white-space: nowrap; z-index: 999;
+  }
+  .saving-toast.show { opacity: 1; }
+
+  .nav-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 16px 4px;
+  }
+  .nav-btn {
+    background: rgba(255,255,255,0.2); border: none; color: #fff;
+    width: 34px; height: 34px; border-radius: 50%; font-size: 20px;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+    font-family: inherit;
+  }
+  .nav-date-lbl { font-size: 14px; font-weight: 700; color: #fff; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="nav-row">
+    <button class="nav-btn" onclick="shiftDay(-1)">‹</button>
+    <span class="nav-date-lbl" id="nav-date"></span>
+    <button class="nav-btn" onclick="shiftDay(1)">›</button>
+  </div>
+  <div style="padding:6px 4px 0">
+    <div class="header-top">
+      <h1>今日のおそうじ</h1>
+      <span class="header-date" id="h-date"></span>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="prog-fill" style="width:0%"></div></div>
+    <div class="progress-text" id="prog-text"></div>
+  </div>
+</div>
+
+<div class="phase-banner" id="phase-banner">
+  <div class="phase-icon">🌱</div>
+  <div class="phase-text">
+    <strong id="phase-title">ならし期間中</strong>
+    <span id="phase-desc">まずは毎日少しずつ。無理せず続けましょう！</span>
+  </div>
+</div>
+
+<div class="stats">
+  <div class="stat"><div class="stat-num" id="s-total">0</div><div class="stat-lbl">今日のタスク</div></div>
+  <div class="stat"><div class="stat-num" id="s-done">0</div><div class="stat-lbl">完了</div></div>
+  <div class="stat"><div class="stat-num" id="s-min">0</div><div class="stat-lbl">目安（分）</div></div>
+</div>
+
+<div id="done-banner" class="done-banner">
+  <div class="done-icon">🎉</div>
+  <h2>今日も完了！</h2>
+  <p>毎日少しずつ、それが一番大事。<br>明日もいっしょにがんばりましょう！</p>
+</div>
+
+<div class="streak-card" id="streak-card">
+  <div class="streak-num" id="streak-num">0</div>
+  <div class="streak-info">
+    <div class="streak-label">日連続完了中 🔥</div>
+    <div class="streak-sub" id="streak-sub">今日も完了してストリークを伸ばそう</div>
+    <div class="streak-dots" id="streak-dots"></div>
+  </div>
+</div>
+
+<div id="task-area"></div>
+
+<div class="saving-toast" id="toast"></div>
+
+<script>
+// ===== ならし期間タスク（1日4〜5件・15分以内） =====
+// 第1週：毎日の基本のみ・最小限
+// 第2週：少しだけ追加
+const STARTER_TASKS = {
+  // 毎日（全曜日）
+  daily: [
+    {id:101, name:"トイレ便器・便座をさっと拭く",  room:"トイレ",    min:3, tip:"トイレットペーパーでOK！"},
+    {id:102, name:"洗面台をさっと拭く",            room:"洗面",      min:2, tip:"歯磨き後のついでに"},
+    {id:103, name:"キッチンのコンロ周りを拭く",     room:"キッチン",  min:3, tip:"夕食後に1枚ウエットシートで"},
+    {id:104, name:"玄関の靴を揃える",              room:"玄関",      min:1, tip:"帰ってきたらすぐに"},
+  ],
+  // 第1週のみ追加（月・水・金）
+  week1extra: [
+    {id:105, name:"リビングをさっと掃き掃除",       room:"リビング",  min:3, tip:"コードレス掃除機で1周するだけ", days:[1,3,5]},
+  ],
+  // 第2週から追加（月・木）
+  week2extra: [
+    {id:106, name:"シンクを磨く",                  room:"キッチン",  min:2, tip:"スポンジで30秒", days:[1,4]},
+    {id:107, name:"お風呂の床・壁をシャワーで流す", room:"お風呂",   min:3, tip:"入浴後にそのまま流すだけ", days:[0,2,4,6]},
+  ],
+};
+
+const DAYS_JP = ["日","月","火","水","木","金","土"];
+let currentDate = new Date();
+currentDate.setHours(0,0,0,0);
+
+// 開始日（初回アクセス日を記録）
+if (!localStorage.getItem('start_date')) {
+  localStorage.setItem('start_date', currentDate.toISOString());
+}
+const startDate = new Date(localStorage.getItem('start_date'));
+startDate.setHours(0,0,0,0);
+
+const completed = JSON.parse(localStorage.getItem('completed_v2') || '{}');
+
+function saveCompleted() {
+  localStorage.setItem('completed_v2', JSON.stringify(completed));
+}
+
+function daysSinceStart(d) {
+  return Math.floor((d - startDate) / 86400000);
+}
+
+function getTasksForDate(d) {
+  const days = daysSinceStart(d);
+  const dow = d.getDay();
+  const tasks = [];
+
+  // 毎日タスク（常時）
+  STARTER_TASKS.daily.forEach(t => tasks.push(t));
+
+  // 第1週追加（0〜13日目）
+  if (days >= 0 && days <= 13) {
+    STARTER_TASKS.week1extra.forEach(t => {
+      if (t.days.includes(dow)) tasks.push(t);
+    });
+  }
+
+  // 第2週追加（7〜13日目）
+  if (days >= 7 && days <= 13) {
+    STARTER_TASKS.week2extra.forEach(t => {
+      if (t.days.includes(dow)) tasks.push(t);
+    });
+  }
+
+  return tasks;
+}
+
+function dateKey(d, id) {
+  return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}-${id}`;
+}
+
+function isCompleted(id) {
+  return !!completed[dateKey(currentDate, id)];
+}
+
+function isDayCompleted(d) {
+  const tasks = getTasksForDate(d);
+  if (!tasks.length) return false;
+  return tasks.every(t => !!completed[dateKey(d, t.id)]);
+}
+
+function getStreak() {
+  let streak = 0;
+  const d = new Date(currentDate);
+  d.setDate(d.getDate() - 1);
+  while (isDayCompleted(d) && daysSinceStart(d) >= 0) {
+    streak++;
+    d.setDate(d.getDate() - 1);
+  }
+  if (isDayCompleted(currentDate)) streak++;
+  return streak;
+}
+
+function toggleTask(id) {
+  const key = dateKey(currentDate, id);
+  completed[key] = !completed[key];
+  saveCompleted();
+  render();
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+function render() {
+  const tasks = getTasksForDate(currentDate);
+  const done = tasks.filter(t => isCompleted(t.id)).length;
+  const totalMin = tasks.reduce((s,t) => s+t.min, 0);
+  const pct = tasks.length ? Math.round(done / tasks.length * 100) : 0;
+  const days = daysSinceStart(currentDate);
+  const streak = getStreak();
+
+  // 日付
+  const mn = currentDate.getMonth()+1;
+  const dt = currentDate.getDate();
+  const dw = DAYS_JP[currentDate.getDay()];
+  document.getElementById('h-date').textContent = `${mn}/${dt}`;
+  document.getElementById('nav-date').textContent = `${mn}月${dt}日（${dw}）`;
+
+  // 進捗
+  document.getElementById('prog-fill').style.width = pct + '%';
+  document.getElementById('prog-text').textContent = `${pct}% 完了（${done}/${tasks.length}件）`;
+
+  // stats
+  document.getElementById('s-total').textContent = tasks.length;
+  document.getElementById('s-done').textContent = done;
+  document.getElementById('s-min').textContent = totalMin;
+
+  // フェーズバナー
+  const banner = document.getElementById('phase-banner');
+  const phaseTitle = document.getElementById('phase-title');
+  const phaseDesc = document.getElementById('phase-desc');
+  if (days < 0) {
+    banner.style.display = 'none';
+  } else if (days <= 6) {
+    phaseTitle.textContent = `ならし期間 第1週（${days+1}日目）`;
+    phaseDesc.textContent = '毎日のキホン4件だけ。まず習慣にしましょう！';
+  } else if (days <= 13) {
+    phaseTitle.textContent = `ならし期間 第2週（${days+1}日目）`;
+    phaseDesc.textContent = '少しタスクが増えます。もう少しでフル稼働！';
+  } else {
+    banner.style.display = 'none';
+  }
+
+  // 完了バナー
+  const doneBanner = document.getElementById('done-banner');
+  doneBanner.classList.toggle('show', tasks.length > 0 && done === tasks.length);
+
+  // ストリーク
+  document.getElementById('streak-num').textContent = streak;
+  document.getElementById('streak-sub').textContent =
+    streak > 0 ? `${streak}日連続！この調子で続けよう` : '今日完了してストリークをスタート！';
+  const dotsEl = document.getElementById('streak-dots');
+  const dotDays = Math.min(14, daysSinceStart(currentDate)+1);
+  let dots = '';
+  for (let i = dotDays-1; i >= 0; i--) {
+    const d2 = new Date(currentDate);
+    d2.setDate(d2.getDate() - i);
+    dots += `<div class="streak-dot${isDayCompleted(d2)?' filled':''}"></div>`;
+  }
+  dotsEl.innerHTML = dots;
+
+  // タスクリスト
+  const area = document.getElementById('task-area');
+  if (!tasks.length) {
+    area.innerHTML = '<div style="text-align:center;padding:40px 20px;color:#999;font-size:14px">今日はタスクがありません ✨</div>';
+    return;
+  }
+
+  const byRoom = {};
+  tasks.forEach(t => { if (!byRoom[t.room]) byRoom[t.room] = []; byRoom[t.room].push(t); });
+
+  let html = '';
+  for (const [room, ts] of Object.entries(byRoom)) {
+    html += `<div class="section"><div class="section-title">${room}</div>`;
+    ts.forEach(t => {
+      const d = isCompleted(t.id);
+      html += `<div class="task${d?' done':''}" onclick="handleTap(${t.id})">
+        <div class="check-circle">
+          <svg class="check-icon" width="14" height="14" viewBox="0 0 14 14" fill="none">
+            <path d="M2 7l3.5 3.5L12 3" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div class="task-info">
+          <div class="task-name">${t.name}</div>
+          <div class="task-meta">約${t.min}分</div>
+          ${t.tip ? `<div class="task-tip">💡 ${t.tip}</div>` : ''}
+        </div>
+      </div>`;
+    });
+    html += '</div>';
+  }
+  area.innerHTML = html;
+}
+
+function handleTap(id) {
+  const wasDone = !!completed[dateKey(currentDate, id)];
+  toggleTask(id);
+  if (!wasDone) showToast('✓ 完了！');
+}
+
+function shiftDay(n) {
+  currentDate = new Date(currentDate);
+  currentDate.setDate(currentDate.getDate() + n);
+  render();
+}
+
+render();
+</script>
+</body>
+</html>
